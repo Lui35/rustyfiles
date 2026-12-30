@@ -5,7 +5,7 @@ use std::io::Read;
 use std::path::Path;
 use std::sync::Arc;
 
-use gpui_kit::{App, AppContext};
+use gpui::{App, AppContext};
 
 use super::{Theme, current, dir, match_family};
 
@@ -19,7 +19,7 @@ fn active_family<'a>(request: &'a Arc<Theme>, active: Option<&Arc<Theme>>) -> Op
 
 #[derive(Default)]
 struct Embedded(Vec<String>);
-impl gpui_kit::Global for Embedded {}
+impl gpui::Global for Embedded {}
 
 pub fn personal_fonts(cx: &App) -> Vec<String> {
     let mut names = cx.text_system().all_font_names();
@@ -51,7 +51,7 @@ pub fn prepare_font(cx: &mut App) {
             let _ = theme.resolved_font.set(found);
             if available {
                 log::info!("theme {}: loaded embedded font {family:?}", theme.name);
-                crate::settings::apply_component_theme(cx);
+                crate::settings::apply_window_theme(cx);
                 cx.refresh_windows();
             } else {
                 log::warn!("theme {}: font {family:?} unavailable, using personal font", theme.name);
@@ -68,6 +68,8 @@ fn register(cx: &mut App, family: &str, faces: Vec<Cow<'static, [u8]>>) -> Optio
     if let Some(name) = match_family(family, before.clone()) {
         return Some(name);
     }
+    #[cfg(windows)]
+    rf_win::text_mask::add_fonts(faces.iter().map(|f| f.as_ref()));
     if let Err(e) = cx.text_system().add_fonts(faces) {
         log::warn!("theme: cannot register {family:?}: {e:#}");
     }
